@@ -189,7 +189,7 @@ Durante la simulación del incidente SEV-1, el filtro de logs contabilizó **`11
 
 ![Evidencia Alarma CloudWatch y Notificación SNS](evidencias/alarmas_sns/alerta_cloudwatch_sns.png)
 
-> *(Si deseas complementar con la captura visual directa de la bandeja de entrada de `leo.vivanco@duocuc.cl`, puedes añadir `evidencias/alarmas_sns/alerta_correo.png`.)*
+![Evidencia Alarma CW Correo](evidencias/alarmas_sns/alerta_cloudwatch_correo.png)
 
 ---
 
