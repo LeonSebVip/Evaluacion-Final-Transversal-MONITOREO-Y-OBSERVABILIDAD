@@ -1,0 +1,123 @@
+# ==============================================================================
+# Docker Compose - Stack de Observabilidad Integral (Clínica / Sector Salud)
+# Archivo comentado línea por línea para trazabilidad técnica (EFT ADY1103)
+# ==============================================================================
+
+# Definición de los servicios de monitoreo que correrán en la instancia EC2 t2.small
+services:
+
+  # ----------------------------------------------------------------------------
+  # 1. NODE EXPORTER: Agente de métricas de sistema operativo y hardware EC2
+  # ----------------------------------------------------------------------------
+  node-exporter:
+    # Imagen oficial ligera de Prometheus Node Exporter fijada en versión estable
+    image: prom/node-exporter:v1.8.2
+    # Nombre explícito del contenedor para facilitar su gestión y diagnóstico
+    container_name: clinica-node-exporter
+    # Política de reinicio automático salvo detención manual (asegura disponibilidad 24/7)
+    restart: unless-stopped
+    # Modo de red del host para capturar interfaces reales y métricas de red de la EC2
+    network_mode: host
+    # Espacio de PID del host para leer procesos reales del sistema operativo
+    pid: host
+    # Montaje en modo solo lectura (ro) de los sistemas de archivos del kernel Linux
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    # Argumentos que indican al exporter dónde están montados /proc, /sys y la raíz
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.rootfs=/rootfs'
+      - '--path.sysfs=/host/sys'
+      # Se excluyen sistemas de archivos virtuales/temporales para evitar ruido en disco
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+
+  # ----------------------------------------------------------------------------
+  # 2. PROMETHEUS: Motor TSDB (Time Series Database) para recolección y PromQL
+  # ----------------------------------------------------------------------------
+  prometheus:
+    # Imagen oficial de Prometheus fijada en versión estable
+    image: prom/prometheus:v2.54.1
+    # Nombre explícito del contenedor en la red Docker
+    container_name: clinica-prometheus
+    # Política de reinicio automático ante caídas o reinicios de la instancia EC2
+    restart: unless-stopped
+    # Mapeo del puerto 9090 del contenedor al 9090 del host para acceso web y API
+    ports:
+      - "9090:9090"
+    # Permite que el contenedor resuelva "host.docker.internal" hacia la IP del host EC2
+    # Necesario para scrapear la API Flask (puerto 5000) y Node Exporter (puerto 9100)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Montaje de configuración y volumen persistente para retención de series temporales
+    volumes:
+      # Archivo de configuración prometheus.yml montado en solo lectura para integridad
+      - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      # Volumen persistente para no perder el histórico de métricas tras reinicios
+      - prometheus_data:/prometheus
+    # Parámetros de arranque orientados a rotación de datos y capacidad en EC2 t2.small
+    command:
+      # Ruta del archivo de configuración dentro del contenedor
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      # Directorio donde Prometheus almacena los bloques TSDB
+      - '--storage.tsdb.path=/prometheus'
+      # Política de retención temporal (IL 2.1): conserva 15 días de telemetría
+      - '--storage.tsdb.retention.time=15d'
+      # Límite máximo en disco de la TSDB (2 GB) para proteger el volumen EBS de 20 GB
+      - '--storage.tsdb.retention.size=2GB'
+      # Habilita recarga en caliente de configuración vía POST /-/reload sin reiniciar
+      - '--web.enable-lifecycle'
+    # Conecta Prometheus a la red bridge dedicada del stack de observabilidad
+    networks:
+      - observabilidad-net
+
+  # ----------------------------------------------------------------------------
+  # 3. GRAFANA: Plataforma de visualización de Dashboards y Semaforización SLA
+  # ----------------------------------------------------------------------------
+  grafana:
+    # Imagen oficial de Grafana OSS fijada en versión estable
+    image: grafana/grafana:11.2.2
+    # Nombre explícito del contenedor
+    container_name: clinica-grafana
+    # Política de reinicio automático para continuidad operativa
+    restart: unless-stopped
+    # Mapeo del puerto 3000 para acceder a los 3 dashboards (Infra, Negocio, FinOps)
+    ports:
+      - "3000:3000"
+    # Variables de entorno para credenciales iniciales y soporte de plugins/CloudWatch
+    environment:
+      # Usuario administrador por defecto para acceso al panel
+      - GF_SECURITY_ADMIN_USER=admin
+      # Contraseña configurada para el laboratorio (se recomienda rotar en producción real)
+      - GF_SECURITY_ADMIN_PASSWORD=ClinicaObservabilidad2026!
+      # Nombre de la organización principal en Grafana
+      - GF_USERS_ALLOW_SIGN_UP=false
+      # Habilita acceso anónimo en modo solo lectura (Viewer) para facilitar demostración
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+      # Zona horaria alineada con Chile continental para correlación temporal exacta
+      - GF_DATE_FORMATS_DEFAULT_TIMEZONE=America/Santiago
+      # Habilita AWS SDK auth para que Grafana pueda usar el LabRole de la EC2 con CloudWatch
+      - AWS_SDK_LOAD_CONFIG=true
+    # Montaje de volumen persistente y provisioning automático de fuentes y dashboards
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    # Garantiza que Prometheus arranque antes que Grafana
+    depends_on:
+      - prometheus
+    # Conecta Grafana a la misma red interna que Prometheus
+    networks:
+      - observabilidad-net
+
+# Declaración de volúmenes persistentes administrados por Docker
+volumes:
+  # Almacena las series temporales TSDB de Prometheus
+  prometheus_data:
+  # Almacena usuarios, dashboards y configuraciones internas de Grafana
+  grafana_data:
+
+# Declaración de la red bridge aislada para comunicación interna segura
+networks:
+  observabilidad-net:
+    driver: bridge

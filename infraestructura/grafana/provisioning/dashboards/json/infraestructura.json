@@ -1,0 +1,278 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["clinica", "infraestructura", "sre", "prometheus"],
+  "templating": { "list": [] },
+  "time": { "from": "now-15m", "to": "now" },
+  "timepicker": {},
+  "timezone": "America/Santiago",
+  "title": "Clinica - Infraestructura y Salud Tecnica (SRE)",
+  "uid": "clinica-infra-sre",
+  "version": 1,
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Estado General del Sistema (API Triaje)",
+      "description": "Salud calculada en ventana móvil: 0=Operativo, 1=Degradado, 2=Caído (SEV-1)",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "scalar(api_system_state{api_system_state=\"down\"}) * 2 + scalar(api_system_state{api_system_state=\"degraded\"})",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "OPERATIVO (Healthy)", "color": "green" } } },
+            { "type": "value", "options": { "1": { "text": "DEGRADADO (Warning)", "color": "yellow" } } },
+            { "type": "value", "options": { "2": { "text": "CAIDO SEV-1 (Down)", "color": "red" } } }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1 },
+              { "color": "red", "value": 2 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 2,
+      "type": "gauge",
+      "title": "Uso de CPU Instancia EC2 (%)",
+      "description": "Síntoma Post-Mortem: CPU alcanzó 100% sostenido sin alerta preventiva. Umbrales: >=75% Preventivo, >=90% Crítico.",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 - (avg by (instance) (rate(node_cpu_seconds_total{mode=\"idle\"}[1m])) * 100)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 75 },
+              { "color": "red", "value": 90 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "showThresholdLabels": true, "showThresholdMarkers": true }
+    },
+    {
+      "id": 3,
+      "type": "gauge",
+      "title": "Saturacion Pool Conexiones DB (%)",
+      "description": "Uso de conexiones activas hacia la base de datos maestra de pacientes.",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "avg_over_time(db_connection_pool_active[1m])"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 70 },
+              { "color": "red", "value": 90 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "showThresholdLabels": true, "showThresholdMarkers": true }
+    },
+    {
+      "id": 4,
+      "type": "bargauge",
+      "title": "Utilizacion Recursos EC2 t2.small (CPU / RAM / Disco)",
+      "description": "Estado comparativo de recursos físicos del servidor EC2.",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "CPU (%)",
+          "expr": "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[1m])) * 100)"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "RAM (%)",
+          "expr": "(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100"
+        },
+        {
+          "refId": "C",
+          "legendFormat": "Disco / (%)",
+          "expr": "(1 - (node_filesystem_avail_bytes{mountpoint=\"/\",fstype!=\"tmpfs\"} / node_filesystem_size_bytes{mountpoint=\"/\",fstype!=\"tmpfs\"})) * 100"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 75 },
+              { "color": "red", "value": 90 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "displayMode": "gradient", "orientation": "horizontal", "showUnfilled": true }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Latencia Percentil 95 (P95) por Endpoint (seg)",
+      "description": "Umbrales SLA: >=0.8s Degradación Preventiva, >=2.5s Crítico SEV-1.",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "P95 {{endpoint}}",
+          "expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(http_request_duration_seconds_bucket[1m])))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.8 },
+              { "color": "red", "value": 2.5 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Tasa de Errores HTTP 5xx por Endpoint (%)",
+      "description": "Aislamiento de fallos críticos 500/503 en tiempo real. SLA Clínica permite máximo 0.15% de error.",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Error 5xx {{endpoint}}",
+          "expr": "sum by (endpoint) (rate(http_requests_total{status_code=~\"5..\"}[1m])) / clamp_min(sum by (endpoint) (rate(http_requests_total[1m])), 1e-9) * 100"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.15 },
+              { "color": "red", "value": 20 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Rezago de Cola Kafka (Lag) y Pool DB (%)",
+      "description": "Correlación de saturación de base de datos y acumulación de mensajes pendientes.",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 13 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Kafka Consumer Lag (mensajes)",
+          "expr": "kafka_consumer_group_lag"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "DB Connection Pool Activo (%)",
+          "expr": "db_connection_pool_active"
+        },
+        {
+          "refId": "C",
+          "legendFormat": "Hilos API Activos",
+          "expr": "api_active_threads"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 12 }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"] }
+      }
+    }
+  ]
+}

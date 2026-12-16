@@ -1,0 +1,53 @@
+# ==============================================================================
+# Provisioning de DataSources en Grafana - Observabilidad Híbrida (Clínica)
+# Archivo comentado línea por línea para trazabilidad automática al iniciar
+# ==============================================================================
+
+# Versión del esquema de provisioning de Grafana
+apiVersion: 1
+
+# Lista de orígenes de datos que Grafana registrará automáticamente al arrancar
+datasources:
+
+  # ----------------------------------------------------------------------------
+  # 1. DataSource Principal: Prometheus (Métricas Infraestructura y Negocio)
+  # ----------------------------------------------------------------------------
+  - name: Prometheus
+    # Tipo de conector nativo de Prometheus en Grafana
+    type: prometheus
+    # UID fijo para que los JSON de dashboards enlacen sin errores de importación
+    uid: prometheus-clinica
+    # Modo 'proxy': el backend de Grafana consulta a Prometheus por red Docker interna
+    access: proxy
+    # URL interna en la red 'observabilidad-net' definida en docker-compose.yml
+    url: http://prometheus:9090
+    # Se define como origen de datos predeterminado
+    isDefault: true
+    # Permite editar consultas desde la UI si se requiere exploración ad-hoc
+    editable: true
+    jsonData:
+      # Método HTTP recomendado para consultas PromQL complejas
+      httpMethod: POST
+      # Alineado con scrape_interval: 5s de prometheus.yml para gráficas fluidas
+      timeInterval: "5s"
+
+  # ----------------------------------------------------------------------------
+  # 2. DataSource Cloud: AWS CloudWatch (Métricas FinOps y Logs Centralizados)
+  # ----------------------------------------------------------------------------
+  - name: CloudWatch
+    # Tipo de conector oficial de AWS CloudWatch incluido en Grafana
+    type: cloudwatch
+    # UID fijo para que el Dashboard de Costos y Pérdidas FinOps enlace automáticamente
+    uid: cloudwatch-clinica
+    # Acceso a través del backend de Grafana usando el IAM Role de la EC2
+    access: proxy
+    # No es el datasource por defecto (Prometheus es el principal en tiempo real)
+    isDefault: false
+    editable: true
+    jsonData:
+      # 'default' utiliza la cadena estándar de credenciales AWS (LabInstanceProfile)
+      authType: default
+      # Región principal donde se desplegó la infraestructura y se subieron métricas FinOps
+      defaultRegion: us-east-1
+      # Namespaces personalizados habilitados para autocompletado y consultas FinOps
+      customMetricsNamespaces: "EFT/FinOpsLab/Billing,Clinica/Observabilidad/LogMetrics,Clinica/Observabilidad/EC2"

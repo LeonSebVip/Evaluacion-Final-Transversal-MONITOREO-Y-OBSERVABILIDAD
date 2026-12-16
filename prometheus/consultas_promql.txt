@@ -1,0 +1,80 @@
+# ==============================================================================
+# CONSULTAS PROMQL OPTIMIZADAS - AISLAMIENTO DE FALLOS CRÍTICOS (CLÍNICA)
+# Evaluación Final Transversal (ADY1103) - Rubro: Clínica / Sector Salud
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# CONSULTA 1: Tasa de Errores HTTP Críticos (5xx) por Endpoint (%)
+# Objetivo: Aislar el endpoint exacto (/api/auth, /api/process, /api/confirm)
+# que origina el fallo masivo en la creación de citas y registro de triajes.
+# Optimización:
+# - Se utiliza rate()[1m] sobre contadores monotónicos en lugar de valores crudos.
+# - Se agrega primero con sum by (endpoint) antes de dividir para reducir cardinalidad.
+# - Se aplica clamp_min(..., 1e-9) para evitar divisiones por cero (NaN) sin tráfico.
+# Umbral SLA Clínica: < 0.15% (equivalente a disponibilidad >= 99.85%).
+# ------------------------------------------------------------------------------
+sum by (endpoint) (rate(http_requests_total{status_code=~"5.."}[1m]))
+/
+clamp_min(sum by (endpoint) (rate(http_requests_total[1m])), 1e-9)
+* 100
+
+
+# ------------------------------------------------------------------------------
+# CONSULTA 2: Latencia Percentil 95 (P95) por Endpoint (segundos)
+# Objetivo: Medir la experiencia real de espera en el flujo de admisión/triaje,
+# detectando degradación severa (3s - 8s en SEV-1) antes de timeouts totales.
+# Optimización:
+# - Se suma primero por las dimensiones 'le' (buckets) y 'endpoint' usando
+#   sum by (le, endpoint) (rate(...[1m])) antes de invocar histogram_quantile(),
+#   que es la práctica recomendada para evitar distorsiones de agregación.
+# Umbral SLA Clínica: < 0.8s (Preventivo) | >= 2.5s (Crítico SEV-1).
+# ------------------------------------------------------------------------------
+histogram_quantile(
+  0.95,
+  sum by (le, endpoint) (rate(http_request_duration_seconds_bucket[1m]))
+)
+
+
+# ------------------------------------------------------------------------------
+# CONSULTA 3: Uso Total de CPU de la Instancia EC2 (%)
+# Objetivo: Prevenir el síntoma raíz del Post-Mortem ("CPU alcanzó el 100% de
+# forma sostenida sin alerta preventiva").
+# Optimización:
+# - Calcula el complemento de la métrica 'idle' agregada por instancia mediante
+#   avg by (instance) (rate(...[1m])), independiente de la cantidad de vCPUs.
+# Umbral Operativo: >= 75% (Preventivo/Warning) | >= 90% (Crítico SEV-1).
+# ------------------------------------------------------------------------------
+100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100)
+
+
+# ------------------------------------------------------------------------------
+# CONSULTA 4: Saturación del Pool de Conexiones a Base de Datos (%)
+# Objetivo: Aislar el cuello de botella de persistencia (deadlocks/timeouts en DB
+# maestra) que provoca la caída del módulo de triaje y pérdida de datos.
+# Optimización:
+# - Aplica avg_over_time()[1m] sobre el Gauge para suavizar micro-picos de un solo
+#   scrapeo y evitar falsos positivos en alertas tempranas.
+# Umbral Operativo: >= 70% (Preventivo) | >= 90% (Crítico SEV-1).
+# ------------------------------------------------------------------------------
+avg_over_time(db_connection_pool_active[1m])
+
+
+# ------------------------------------------------------------------------------
+# CONSULTA 5: Velocidad de Acumulación del Rezago en Cola Kafka (mensajes/seg)
+# Objetivo: Medir mediante derivada lineal si la cola de mensajería está
+# creciendo sostenidamente (pendiente positiva) durante un incidente de DB.
+# Optimización:
+# - Usa deriv()[2m] en lugar del valor absoluto del Gauge, permitiendo detectar
+#   el momento exacto en que el consumidor deja de drenar mensajes.
+# ------------------------------------------------------------------------------
+deriv(kafka_consumer_group_lag[2m])
+
+
+# ------------------------------------------------------------------------------
+# CONSULTA 6 (NEGOCIO): Tasa de Éxito en Registro de Triajes (%)
+# Objetivo: Monitorear directamente el SLA del Post-Mortem de Clínica (99.85%).
+# ------------------------------------------------------------------------------
+sum(rate(business_transactions_total{tx_type="triage_paciente",state="success"}[1m]))
+/
+clamp_min(sum(rate(business_transactions_total{tx_type="triage_paciente"}[1m])), 1e-9)
+* 100

@@ -1,0 +1,231 @@
+﻿{
+    "ResourceTagMappingList": [
+        {
+            "ResourceARN": "arn:aws:sns:us-east-1:654486934123:Clinica-EFT-Alertas-SRE",
+            "Tags": [
+                {
+                    "Key": "Project",
+                    "Value": "Clinica-Observabilidad-EFT"
+                },
+                {
+                    "Key": "Owner",
+                    "Value": "leo.vivanco@duocuc.cl"
+                },
+                {
+                    "Key": "ManagedBy",
+                    "Value": "AWS-CLI-SRE"
+                },
+                {
+                    "Key": "CostCenter",
+                    "Value": "CC-SALUD-TI-001"
+                },
+                {
+                    "Key": "BusinessUnit",
+                    "Value": "Clinica-Admision-Triaje"
+                },
+                {
+                    "Key": "Environment",
+                    "Value": "Production"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "Clinica-EFT-Alertas-SRE"
+                }
+            ]
+        },
+        {
+            "ResourceARN": "arn:aws:cloudwatch:us-east-1:654486934123:alarm:Clinica-SEV1-Triaje-Critico",
+            "Tags": [
+                {
+                    "Key": "Project",
+                    "Value": "Clinica-Observabilidad-EFT"
+                },
+                {
+                    "Key": "Owner",
+                    "Value": "leo.vivanco@duocuc.cl"
+                },
+                {
+                    "Key": "ManagedBy",
+                    "Value": "AWS-CLI-SRE"
+                },
+                {
+                    "Key": "CostCenter",
+                    "Value": "CC-SALUD-TI-001"
+                },
+                {
+                    "Key": "BusinessUnit",
+                    "Value": "Clinica-Admision-Triaje"
+                },
+                {
+                    "Key": "Environment",
+                    "Value": "Production"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "Clinica-SEV1-Triaje-Critico"
+                }
+            ]
+        },
+        {
+            "ResourceARN": "arn:aws:ec2:us-east-1:654486934123:security-group/sg-06072301b6f736669",
+            "Tags": [
+                {
+                    "Key": "Project",
+                    "Value": "Clinica-Observabilidad-EFT"
+                },
+                {
+                    "Key": "Owner",
+                    "Value": "leo.vivanco@duocuc.cl"
+                },
+                {
+                    "Key": "ManagedBy",
+                    "Value": "AWS-CLI-SRE"
+                },
+                {
+                    "Key": "CostCenter",
+                    "Value": "CC-SALUD-TI-001"
+                },
+                {
+                    "Key": "BusinessUnit",
+                    "Value": "Clinica-Admision-Triaje"
+                },
+                {
+                    "Key": "Environment",
+                    "Value": "Production"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "Clinica-EFT-Observabilidad-SG"
+                }
+            ]
+        },
+        {
+            "ResourceARN": "arn:aws:ec2:us-east-1:654486934123:volume/vol-0b5423d1a34bb7d39",
+            "Tags": [
+                {
+                    "Key": "Project",
+                    "Value": "Clinica-Observabilidad-EFT"
+                },
+                {
+                    "Key": "Owner",
+                    "Value": "leo.vivanco@duocuc.cl"
+                },
+                {
+                    "Key": "ManagedBy",
+                    "Value": "AWS-CLI-SRE"
+                },
+                {
+                    "Key": "CostCenter",
+                    "Value": "CC-SALUD-TI-001"
+                },
+                {
+                    "Key": "BusinessUnit",
+                    "Value": "Clinica-Admision-Triaje"
+                },
+                {
+                    "Key": "Environment",
+                    "Value": "Production"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "Clinica-EFT-Observabilidad-EBS"
+                }
+            ]
+        },
+        {
+            "ResourceARN": "arn:aws:ec2:us-east-1:654486934123:network-interface/eni-09e3c3919474a76e9",
+            "Tags": [
+                {
+                    "Key": "Project",
+                    "Value": "Clinica-Observabilidad-EFT"
+                },
+                {
+                    "Key": "Owner",
+                    "Value": "leo.vivanco@duocuc.cl"
+                },
+                {
+                    "Key": "ManagedBy",
+                    "Value": "AWS-CLI-SRE"
+                },
+                {
+                    "Key": "CostCenter",
+                    "Value": "CC-SALUD-TI-001"
+                },
+                {
+                    "Key": "BusinessUnit",
+                    "Value": "Clinica-Admision-Triaje"
+                },
+                {
+                    "Key": "Environment",
+                    "Value": "Production"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "Clinica-EFT-Observabilidad-ENI"
+                }
+            ]
+        },
+        {
+            "ResourceARN": "arn:aws:ec2:us-east-1:654486934123:instance/i-0db294223c9f9cad1",
+            "Tags": [
+                {
+                    "Key": "Project",
+                    "Value": "Clinica-Observabilidad-EFT"
+                },
+                {
+                    "Key": "Owner",
+                    "Value": "leo.vivanco@duocuc.cl"
+                },
+                {
+                    "Key": "ManagedBy",
+                    "Value": "AWS-CLI-SRE"
+                },
+                {
+                    "Key": "CostCenter",
+                    "Value": "CC-SALUD-TI-001"
+                },
+                {
+                    "Key": "BusinessUnit",
+                    "Value": "Clinica-Admision-Triaje"
+                },
+                {
+                    "Key": "Environment",
+                    "Value": "Production"
+                },
+                {
+                    "Key": "Name",
+                    "Value": "Clinica-EFT-Observabilidad-EC2"
+                }
+            ]
+        },
+        {
+            "ResourceARN": "arn:aws:logs:us-east-1:654486934123:log-group:/clinica/observabilidad/transactions",
+            "Tags": [
+                {
+                    "Key": "Project",
+                    "Value": "Clinica-Observabilidad-EFT"
+                },
+                {
+                    "Key": "Owner",
+                    "Value": "leo.vivanco@duocuc.cl"
+                },
+                {
+                    "Key": "ManagedBy",
+                    "Value": "AWS-CLI-SRE"
+                },
+                {
+                    "Key": "CostCenter",
+                    "Value": "CC-SALUD-TI-001"
+                },
+                {
+                    "Key": "BusinessUnit",
+                    "Value": "Clinica-Admision-Triaje"
+                },
+                {
+                    "Key": "Environment",
+                    "Value": "Production"
+                }
+            ]
+        }
+    ]
+}

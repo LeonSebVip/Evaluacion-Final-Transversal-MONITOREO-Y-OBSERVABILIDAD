@@ -1,0 +1,25 @@
+# ==============================================================================
+# Provisioning de Dashboards en Grafana - Carpeta Clínica / Sector Salud
+# Archivo comentado línea por línea para carga automática de los 3 tableros
+# ==============================================================================
+
+# Versión del esquema de provisioning de dashboards
+apiVersion: 1
+
+# Lista de proveedores de tableros en disco
+providers:
+  - name: 'Clinica-Observabilidad-Dashboards'
+    # ID de organización principal de Grafana (Main Org.)
+    orgId: 1
+    # Carpeta visual dentro de Grafana donde aparecerán agrupados los 3 dashboards
+    folder: 'Clinica - Observabilidad Integral'
+    # Tipo archivo JSON en disco
+    type: file
+    # Permite ediciones temporales en pantalla sin bloquear la UI
+    disableDeletion: false
+    # Intervalo de recarga automática si se actualizan los JSON en el repositorio
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      # Ruta dentro del contenedor Grafana donde se montan los archivos JSON
+      path: /etc/grafana/provisioning/dashboards/json

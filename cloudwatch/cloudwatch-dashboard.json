@@ -1,0 +1,103 @@
+{
+  "widgets": [
+    {
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 2,
+      "properties": {
+        "markdown": "# Clínica / Sector Salud — Dashboard Unificado AWS CloudWatch (Observabilidad + Logs + FinOps)\nCentralización de telemetría de infraestructura (`Clinica/Observabilidad/EC2`), métricas personalizadas extraídas de `transactions.log` (`Clinica/Observabilidad/LogMetrics`) y costos (`EFT/FinOpsLab/Billing`). **SLA Triajes: >= 99.85% | Impacto caída: $950 USD/min**."
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 2,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          [ "Clinica/Observabilidad/LogMetrics", "ClinicaSev1CriticalErrors", { "label": "Errores Críticos SEV-1 (CRITICAL)", "color": "#d62728" } ],
+          [ ".", "ClinicaHighLatencyCount", { "label": "Latencia Crítica (> 2500 ms)", "color": "#ff7f0e" } ],
+          [ ".", "ClinicaHttp5xxErrors", { "label": "Errores HTTP 5xx Totales", "color": "#1f77b4" } ]
+        ],
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "stat": "Sum",
+        "period": 60,
+        "title": "Métricas Personalizadas desde Logs (transactions.log)"
+      }
+    },
+    {
+      "type": "alarm",
+      "x": 12,
+      "y": 2,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Estado de Alarma Operativa SEV-1 (Notificación SNS)",
+        "alarms": [
+          "arn:aws:cloudwatch:us-east-1:654486934123:alarm:Clinica-SEV1-Triaje-Critico"
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 8,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          [ "Clinica/Observabilidad/EC2", "cpu_usage_user", "InstanceId", "i-0db294223c9f9cad1", "InstanceType", "t2.small", "cpu", "cpu-total", { "label": "CPU User (%)" } ],
+          [ ".", "cpu_usage_system", ".", ".", ".", ".", ".", ".", { "label": "CPU System (%)" } ],
+          [ ".", "mem_used_percent", ".", ".", ".", ".", { "label": "RAM Usada (%)" } ],
+          [ ".", "disk_used_percent", ".", ".", ".", ".", "path", "/", "fstype", "ext4", "device", "xvda1", { "label": "Disco / (%)" } ]
+        ],
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "stat": "Average",
+        "period": 60,
+        "title": "Salud de Infraestructura EC2 (t2.small) - CloudWatch Agent"
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 8,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "metrics": [
+          [ "EFT/FinOpsLab/Billing", "HourlyEstimatedCharge", "Service", "AmazonCloudWatch", "Environment", "Development", "Region", "us-east-1", { "label": "CloudWatch Dev (Anomalía)", "color": "#d62728" } ],
+          [ ".", ".", ".", "AmazonCloudWatch", ".", "Production", ".", "us-east-1", { "label": "CloudWatch Prod (us-east-1)", "color": "#2ca02c" } ],
+          [ ".", ".", ".", "AmazonS3", ".", "Production", ".", "us-east-1", { "label": "S3 Prod (us-east-1)", "color": "#1f77b4" } ],
+          [ ".", ".", ".", "AmazonEC2", ".", "Production", ".", "us-east-1", { "label": "EC2 Prod (us-east-1)", "color": "#ff7f0e" } ]
+        ],
+        "view": "timeSeries",
+        "stacked": false,
+        "region": "us-east-1",
+        "stat": "Average",
+        "period": 3600,
+        "title": "FinOps Billing Clínica (EFT/FinOpsLab/Billing)"
+      }
+    },
+    {
+      "type": "log",
+      "x": 0,
+      "y": 14,
+      "width": 24,
+      "height": 6,
+      "properties": {
+        "query": "SOURCE '/clinica/observabilidad/transactions' | fields @timestamp, endpoint, status_code, latency_ms, business_data.especialidad, message | filter status_code >= 500 | sort @timestamp desc | limit 25",
+        "region": "us-east-1",
+        "stacked": false,
+        "title": "Trazabilidad de Errores Críticos (CloudWatch Logs Insights)",
+        "view": "table"
+      }
+    }
+  ]
+}

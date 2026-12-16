@@ -1,0 +1,18 @@
+# Archivos sensibles y credenciales (NUNCA subir a GitHub)
+*.pem
+*.key
+.env
+.aws/
+
+# Entornos virtuales y cachés de Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Logs generados en ejecución local (los logs productivos van a CloudWatch)
+*.log
+transactions.log
+
+# Documentos de enunciado originales del docente (opcional mantener fuera del repo)
+*.pdf

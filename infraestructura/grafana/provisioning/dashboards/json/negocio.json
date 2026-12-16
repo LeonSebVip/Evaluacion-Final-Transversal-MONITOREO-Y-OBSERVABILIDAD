@@ -1,0 +1,225 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "tags": ["clinica", "negocio", "sla", "gerencial"],
+  "templating": { "list": [] },
+  "time": { "from": "now-15m", "to": "now" },
+  "timepicker": {},
+  "timezone": "America/Santiago",
+  "title": "Clinica - Monitoreo Ejecutivo de Negocio y SLA",
+  "uid": "clinica-negocio-sla",
+  "version": 1,
+  "panels": [
+    {
+      "id": 1,
+      "type": "gauge",
+      "title": "SLA Disponibilidad de Registro de Triajes (%)",
+      "description": "Meta SLA Post-Mortem Clínica: >= 99.85%. Rojo (<50%) indica colapso SEV-1 en admisión de pacientes.",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(business_transactions_total{tx_type=\"triage_paciente\",state=\"success\"}[1m])) / clamp_min(sum(rate(business_transactions_total{tx_type=\"triage_paciente\"}[1m])), 1e-9) * 100"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 50 },
+              { "color": "green", "value": 99.85 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "showThresholdLabels": true, "showThresholdMarkers": true }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Tiempo de Espera Actual de Pacientes (min)",
+      "description": "SLA Clínica: <= 15 min óptimo (Verde), 15-30 min alerta (Amarillo), > 30 min crítico fuera de norma (Rojo).",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 6, "w": 5, "x": 8, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "business_kpi_value{kpi_name=\"PatientWaitTimeSecs\"} / 60"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m",
+          "decimals": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 15 },
+              { "color": "red", "value": 30 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "colorMode": "background", "graphMode": "area", "justifyMode": "center" }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Especialistas Disponibles en Turno",
+      "description": "Capacidad médica activa en Cardiología, Pediatría y Medicina General (impactada por ociosidad si falla el agendamiento).",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 6, "w": 5, "x": 13, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "business_kpi_value{kpi_name=\"DoctorsAvailable\"} * (1 - scalar(api_system_state{api_system_state=\"down\"}))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 2 },
+              { "color": "green", "value": 4 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "center" }
+    },
+    {
+      "id": 4,
+      "type": "piechart",
+      "title": "Balance de Atenciones Médicas (Últimos 15 min)",
+      "description": "Proporción de registros de triaje/citas procesados exitosamente versus perdidos por fallos.",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{state}}",
+          "expr": "sum by (state) (increase(business_transactions_total{tx_type=\"triage_paciente\"}[15m]))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "short" },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "success" },
+            "properties": [
+              { "id": "displayName", "value": "Atenciones Exitosas" },
+              { "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "failed" },
+            "properties": [
+              { "id": "displayName", "value": "Atenciones Fallidas" },
+              { "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }
+            ]
+          }
+        ]
+      },
+      "options": { "legend": { "displayMode": "list", "placement": "bottom" }, "pieType": "donut" }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Flujo Continuo de Triajes y Citas Médicas (atenciones/min)",
+      "description": "Visualización ejecutiva del ritmo de derivación hacia especialistas versus caídas operativas.",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 8, "w": 14, "x": 0, "y": 6 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Triajes y Citas Exitosas / min",
+          "expr": "sum(rate(business_transactions_total{tx_type=\"triage_paciente\",state=\"success\"}[1m])) * 60"
+        },
+        {
+          "refId": "B",
+          "legendFormat": "Triajes Fallidos / min (Riesgo Clínico)",
+          "expr": "sum(rate(business_transactions_total{tx_type=\"triage_paciente\",state=\"failed\"}[1m])) * 60"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 20 }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Triajes y Citas Exitosas / min" },
+            "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Triajes Fallidos / min (Riesgo Clínico)" },
+            "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }]
+          }
+        ]
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "mean"] }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Tiempo de Espera de Pacientes vs SLA Clínico (minutos)",
+      "description": "Comportamiento temporal del tiempo de espera frente al límite máximo tolerable de urgencias (30 min).",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 8, "w": 10, "x": 14, "y": 6 },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "Espera Reportada (min)",
+          "expr": "business_kpi_value{kpi_name=\"PatientWaitTimeSecs\"} / 60"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "m",
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "thresholdsStyle": { "mode": "line" }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 15 },
+              { "color": "red", "value": 30 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" }
+      }
+    }
+  ]
+}

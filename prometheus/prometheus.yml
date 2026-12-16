@@ -1,0 +1,81 @@
+# ==============================================================================
+# Configuración de Prometheus - Plataforma de Observabilidad Clínica (EFT)
+# Archivo comentado línea por línea para documentar targets, intervalos y lógica
+# ==============================================================================
+
+# Sección global: define los parámetros por defecto heredados por todos los jobs
+global:
+  # Intervalo de recolección (scrape) fijado en 5 segundos para alta granularidad.
+  # Justificación: El Post-Mortem registró una caída de 57 min con pérdida de $950/min;
+  # un scrapeo cada 5s permite detectar saturación de CPU y errores 5xx en < 15 segundos.
+  scrape_interval: 5s
+
+  # Frecuencia de evaluación de reglas de alerta/grabación alineada al scrape_interval
+  evaluation_interval: 5s
+
+  # Tiempo máximo de espera por respuesta de un target antes de marcarlo como caído (up=0).
+  # Debe ser estrictamente menor que scrape_interval (4s < 5s) para evitar solapamientos.
+  scrape_timeout: 4s
+
+  # Etiquetas externas agregadas a todas las series temporales exportadas por esta instancia
+  external_labels:
+    environment: 'production'
+    rubro: 'clinica-salud'
+    project: 'Clinica-Observabilidad-EFT'
+
+# Lista de trabajos (scrape_configs) que definen qué orígenes de telemetría recolectar
+scrape_configs:
+
+  # ----------------------------------------------------------------------------
+  # JOB 1: Auto-monitoreo del servidor Prometheus
+  # Permite verificar la salud propia del motor TSDB y latencia de ingesta
+  # ----------------------------------------------------------------------------
+  - job_name: 'prometheus'
+    # Ruta estándar donde Prometheus expone sus propias métricas internas
+    metrics_path: '/metrics'
+    # Esquema HTTP local dentro del contenedor
+    scheme: 'http'
+    # Targets estáticos: apunta a sí mismo en el puerto 9090
+    static_configs:
+      - targets: ['localhost:9090']
+        labels:
+          service: 'prometheus-tsdb'
+          tier: 'observability'
+
+  # ----------------------------------------------------------------------------
+  # JOB 2: API Transaccional de Clínica (Simulador Instrumentado Flask)
+  # Recolecta métricas HTTP, de negocio (triajes/citas/espera) y pool/cola
+  # ----------------------------------------------------------------------------
+  - job_name: 'clinica-api-transaccional'
+    # Ruta donde prometheus_client expone las métricas de app.py
+    metrics_path: '/metrics'
+    # Esquema de transporte en red privada EC2
+    scheme: 'http'
+    # Scrapeo explícito cada 5s para capturar ráfagas cortas y transiciones SEV-1
+    scrape_interval: 5s
+    # Apunta al puerto 5000 del host EC2 mediante host.docker.internal (mapeado en compose)
+    static_configs:
+      - targets: ['host.docker.internal:5000']
+        labels:
+          service: 'admision-triaje-api'
+          rubro: 'clinica'
+          tier: 'application'
+          criticality: 'sev1'
+
+  # ----------------------------------------------------------------------------
+  # JOB 3: Node Exporter (Métricas de Infraestructura Real de la Instancia EC2)
+  # Captura CPU, RAM, Load Average, Disco y Red para prevenir el 100% CPU del Post-Mortem
+  # ----------------------------------------------------------------------------
+  - job_name: 'ec2-node-exporter'
+    # Endpoint estándar de Node Exporter
+    metrics_path: '/metrics'
+    # Esquema HTTP hacia el puerto 9100 en la red del host EC2
+    scheme: 'http'
+    # Recolección cada 5s para detectar saturación sostenida de CPU en tiempo real
+    scrape_interval: 5s
+    static_configs:
+      - targets: ['host.docker.internal:9100']
+        labels:
+          service: 'ec2-host-infra'
+          instance_type: 't2.small'
+          tier: 'infrastructure'

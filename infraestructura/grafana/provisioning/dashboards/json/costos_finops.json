@@ -1,0 +1,324 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["clinica", "finops", "costos", "cloudwatch"],
+  "templating": { "list": [] },
+  "time": { "from": "now-6h", "to": "now" },
+  "timepicker": {},
+  "timezone": "America/Santiago",
+  "title": "Clinica - Observabilidad Financiera (FinOps) y Perdidas",
+  "uid": "clinica-costos-finops",
+  "version": 2,
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Tasa de Perdida Financiera en Vivo ($950 USD/min)",
+      "description": "Costo operativo inmediato según Post-Mortem Clínica ($950 USD/min ante indisponibilidad total SEV-1).",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "scalar(api_system_state{api_system_state=\"down\"}) * 950 + (1 - scalar(api_system_state{api_system_state=\"down\"})) * (sum(rate(http_requests_total{status_code=~\"5..\"}[1m])) / clamp_min(sum(rate(http_requests_total[1m])), 1e-9) * 950)",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 100 },
+              { "color": "red", "value": 500 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "center" }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Perdida Acumulada Incidente Actual (Ventana 15m)",
+      "description": "Acumulado dinámico de pérdidas evitables mediante detección temprana (referencia Post-Mortem 57m = $64.150 USD).",
+      "datasource": { "type": "prometheus", "uid": "prometheus-clinica" },
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum_over_time(api_system_state{api_system_state=\"down\"}[15m:5s]) * (5 / 60) * 950",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 950 },
+              { "color": "red", "value": 4750 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "colorMode": "background", "graphMode": "none", "justifyMode": "center" }
+    },
+    {
+      "id": 3,
+      "type": "bargauge",
+      "title": "Gasto AWS por Servicio y Region (CloudWatch FinOps - Clinica)",
+      "description": "Métricas reales desde AWS CloudWatch (EFT/FinOpsLab/Billing) comparando S3, EC2 y CloudWatch.",
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch-clinica" },
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "us-east-1",
+          "namespace": "EFT/FinOpsLab/Billing",
+          "metricName": "HourlyEstimatedCharge",
+          "statistic": "Average",
+          "period": "3600",
+          "dimensions": { "Service": "AmazonS3", "Environment": "Production", "Region": "sa-east-1" },
+          "matchExact": true,
+          "alias": "Amazon S3 (Prod sa-east-1)"
+        },
+        {
+          "refId": "B",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "us-east-1",
+          "namespace": "EFT/FinOpsLab/Billing",
+          "metricName": "HourlyEstimatedCharge",
+          "statistic": "Average",
+          "period": "3600",
+          "dimensions": { "Service": "AmazonS3", "Environment": "Production", "Region": "us-east-1" },
+          "matchExact": true,
+          "alias": "Amazon S3 (Prod us-east-1)"
+        },
+        {
+          "refId": "C",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "us-east-1",
+          "namespace": "EFT/FinOpsLab/Billing",
+          "metricName": "HourlyEstimatedCharge",
+          "statistic": "Average",
+          "period": "3600",
+          "dimensions": { "Service": "AmazonEC2", "Environment": "Production", "Region": "us-east-1" },
+          "matchExact": true,
+          "alias": "Amazon EC2 (Prod us-east-1)"
+        },
+        {
+          "refId": "D",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "us-east-1",
+          "namespace": "EFT/FinOpsLab/Billing",
+          "metricName": "HourlyEstimatedCharge",
+          "statistic": "Average",
+          "period": "3600",
+          "dimensions": { "Service": "AmazonCloudWatch", "Environment": "Production", "Region": "us-east-1" },
+          "matchExact": true,
+          "alias": "Amazon CloudWatch (Prod us-east-1)"
+        },
+        {
+          "refId": "E",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "us-east-1",
+          "namespace": "EFT/FinOpsLab/Billing",
+          "metricName": "HourlyEstimatedCharge",
+          "statistic": "Average",
+          "period": "3600",
+          "dimensions": { "Service": "AmazonCloudWatch", "Environment": "Development", "Region": "us-east-1" },
+          "matchExact": true,
+          "alias": "Amazon CloudWatch (Dev us-east-1)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 5 },
+              { "color": "red", "value": 9 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": { "displayMode": "gradient", "orientation": "horizontal", "reduceOptions": { "calcs": ["mean"] } }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Costo Horario AWS por Servicio y Ambiente (CloudWatch)",
+      "description": "Comparativa de gasto horario en Production vs Development (us-east-1) desde EFT/FinOpsLab/Billing.",
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch-clinica" },
+      "gridPos": { "h": 8, "w": 13, "x": 0, "y": 6 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "us-east-1",
+          "namespace": "EFT/FinOpsLab/Billing",
+          "metricName": "HourlyEstimatedCharge",
+          "statistic": "Average",
+          "period": "3600",
+          "dimensions": { "Service": "AmazonCloudWatch", "Environment": "Development", "Region": "us-east-1" },
+          "matchExact": true,
+          "alias": "CloudWatch Dev (us-east-1)"
+        },
+        {
+          "refId": "B",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "us-east-1",
+          "namespace": "EFT/FinOpsLab/Billing",
+          "metricName": "HourlyEstimatedCharge",
+          "statistic": "Average",
+          "period": "3600",
+          "dimensions": { "Service": "AmazonCloudWatch", "Environment": "Production", "Region": "us-east-1" },
+          "matchExact": true,
+          "alias": "CloudWatch Prod (us-east-1)"
+        },
+        {
+          "refId": "C",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "us-east-1",
+          "namespace": "EFT/FinOpsLab/Billing",
+          "metricName": "HourlyEstimatedCharge",
+          "statistic": "Average",
+          "period": "3600",
+          "dimensions": { "Service": "AmazonS3", "Environment": "Production", "Region": "us-east-1" },
+          "matchExact": true,
+          "alias": "S3 Prod (us-east-1)"
+        },
+        {
+          "refId": "D",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "us-east-1",
+          "namespace": "EFT/FinOpsLab/Billing",
+          "metricName": "HourlyEstimatedCharge",
+          "statistic": "Average",
+          "period": "3600",
+          "dimensions": { "Service": "AmazonEC2", "Environment": "Production", "Region": "us-east-1" },
+          "matchExact": true,
+          "alias": "EC2 Prod (us-east-1)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "pointSize": 6,
+            "showPoints": "always"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Comparativa Regional FinOps: us-east-1 vs sa-east-1 (+30% sobrecosto)",
+      "description": "Demuestra la dimensión regional de costos AWS: sa-east-1 (São Paulo) presenta ~30% mayor costo que us-east-1 (N. Virginia).",
+      "datasource": { "type": "cloudwatch", "uid": "cloudwatch-clinica" },
+      "gridPos": { "h": 8, "w": 11, "x": 13, "y": 6 },
+      "targets": [
+        {
+          "refId": "A",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "us-east-1",
+          "namespace": "EFT/FinOpsLab/Billing",
+          "metricName": "HourlyEstimatedCharge",
+          "statistic": "Average",
+          "period": "3600",
+          "dimensions": { "Service": "AmazonS3", "Environment": "Production", "Region": "us-east-1" },
+          "matchExact": true,
+          "alias": "S3 Production - us-east-1"
+        },
+        {
+          "refId": "B",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "us-east-1",
+          "namespace": "EFT/FinOpsLab/Billing",
+          "metricName": "HourlyEstimatedCharge",
+          "statistic": "Average",
+          "period": "3600",
+          "dimensions": { "Service": "AmazonS3", "Environment": "Production", "Region": "sa-east-1" },
+          "matchExact": true,
+          "alias": "S3 Production - sa-east-1 (+30%)"
+        },
+        {
+          "refId": "C",
+          "queryMode": "Metrics",
+          "metricQueryType": 0,
+          "metricEditorMode": 0,
+          "region": "us-east-1",
+          "namespace": "EFT/FinOpsLab/Billing",
+          "metricName": "HourlyEstimatedCharge",
+          "statistic": "Average",
+          "period": "3600",
+          "dimensions": { "Service": "AmazonEC2", "Environment": "Production", "Region": "sa-east-1" },
+          "matchExact": true,
+          "alias": "EC2 Production - sa-east-1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 15, "pointSize": 6, "showPoints": "always" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["mean", "max"] }
+      }
+    }
+  ]
+}
